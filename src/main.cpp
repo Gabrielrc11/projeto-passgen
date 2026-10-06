@@ -1,11 +1,34 @@
+#include <algorithm>  // std::shuffle
 #include <cstdlib>
 #include <iostream>
+#include <random>     // std::mt19937, std::random_device, std::uniform_int_distribution
 #include <string>
 #include <string_view>
 #include <cstring>
+#include <vector>
 
 //== Some default values.
 constexpr size_t default_pass_length{ 7 };
+
+/// The 9 groups of characters. Each name is just a number: LOWER = 0, UPPER = 1, ...
+enum Group { LOWER, UPPER, DIGITS, LOGOGRAMS, PUNCTUATION, QUOTES, SLASHES, MATH, BRACES };
+
+/// Characters of each group. The position in the array is the group number,
+/// so the order here MUST be the same order of the enum above.
+const std::string group_chars[]{
+  "abcdefghijklmnopqrstuvwxyz",  // LOWER
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZ",  // UPPER
+  "0123456789",                  // DIGITS
+  "#$%&@^`~",                    // LOGOGRAMS
+  ".,;:",                        // PUNCTUATION
+  "\"'",                         // QUOTES
+  "\\/|_-",                      // SLASHES
+  "<>*+!?=",                     // MATH
+  "}{][)(",                      // BRACES
+};
+
+/// The random generator of the whole program, seeded only once.
+std::mt19937 gen{ std::random_device{}() };
 
 /// This struct stores the options passed in via CLI.
 struct RunningOptions {
@@ -89,14 +112,132 @@ void validate_arguments(int argc, char* argv[], RunningOptions& run_options) {
       run_options.all = true;
     } else if (std::strcmp(argv[i], "-v") == 0 || std::strcmp(argv[i], "--verbose") == 0) {
       run_options.verbose = true;
+    } else {
+      usage("Error: Unknown option '" + std::string(argv[i]) + "'.");
+      exit(EXIT_FAILURE);
     }
   }
 }
 
-std::string generate_password(const RunningOptions& run_options) {
-  // TODO Add your code here.
-  std::string password;
+/*!
+ * @brief Rolls a "dice" with n faces, returning a value in [0, n - 1].
+ *
+ * @param n How many possible values (must be > 0).
+ * @return A random index in [0, n - 1].
+ */
+size_t random_index(size_t n) {
+  std::uniform_int_distribution<size_t> distrib(0, n - 1);
+  return distrib(gen);
+}
 
+/*!
+ * @brief Builds the list of groups the user asked for.
+ *
+ * Rules applied here:
+ *  - --all-groups turns on all 9 groups;
+ *  - if no group was requested, only the lower case group is used.
+ * Each group appears at most once, even if the user typed it several times,
+ * because the options are booleans.
+ *
+ * @param run_options The options read from the command line.
+ * @return The list of active groups (never empty).
+ */
+std::vector<Group> active_groups(const RunningOptions& run_options) {
+  std::vector<Group> groups;
+  if (run_options.all or run_options.lower) { groups.push_back(LOWER); }
+  if (run_options.all or run_options.upper) { groups.push_back(UPPER); }
+  if (run_options.all or run_options.digits) { groups.push_back(DIGITS); }
+  if (run_options.all or run_options.logograms) { groups.push_back(LOGOGRAMS); }
+  if (run_options.all or run_options.punctuation) { groups.push_back(PUNCTUATION); }
+  if (run_options.all or run_options.quotes) { groups.push_back(QUOTES); }
+  if (run_options.all or run_options.slashes) { groups.push_back(SLASHES); }
+  if (run_options.all or run_options.math) { groups.push_back(MATH); }
+  if (run_options.all or run_options.braces) { groups.push_back(BRACES); }
+
+  if (groups.empty()) {
+    groups.push_back(LOWER);
+  }
+  return groups;
+}
+
+/*!
+ * @brief Picks n random characters from a group, avoiding repetitions.
+ *
+ * The group is shuffled and the first characters are taken, so they are all
+ * distinct. If n is bigger than the group size, a new shuffled "pass" over the
+ * group is started, so a character is only repeated after all the others of
+ * the group have been used.
+ *
+ * @param chars The characters of the group.
+ * @param n How many characters to pick.
+ * @return A string with the n chosen characters.
+ */
+std::string pick_from_group(const std::string& chars, size_t n) {
+  std::string result;
+  while (result.size() < n) {
+    std::string pass{ chars };
+    std::shuffle(pass.begin(), pass.end(), gen);
+    // substr stops at the end of the string if we ask for more than it has.
+    result += pass.substr(0, n - result.size());
+  }
+  return result;
+}
+
+/*!
+ * @brief Generates a password according to the options.
+ *
+ * Steps:
+ *  1. Find the active groups and the final length. Without --force the length
+ *     grows to the number of groups, so every group contributes. With --force
+ *     the length is kept and the contributing groups are drawn at random.
+ *  2. Decide how many characters each group gives: 1 each, and every extra
+ *     character goes to a random group that still has unused characters.
+ *  3. Pick the characters of each group (without repetition when possible).
+ *  4. Shuffle the whole password, so the groups are mixed.
+ *
+ * @param run_options The options read from the command line.
+ * @return The generated password.
+ */
+std::string generate_password(const RunningOptions& run_options) {
+  // (1) Groups and final length.
+  auto groups = active_groups(run_options);
+  size_t length = run_options.pass_length;
+  if (length < groups.size()) {
+    if (run_options.force) {
+      std::shuffle(groups.begin(), groups.end(), gen);
+      groups.resize(length);  // keep only the first `length` groups
+    } else {
+      length = groups.size();
+    }
+  }
+
+  // (2) How many characters each group gives. counts[i] belongs to groups[i].
+  std::vector<size_t> counts(groups.size(), 1);
+  for (size_t extra{ groups.size() }; extra < length; ++extra) {
+    // Candidates: groups that still have characters not used yet.
+    std::vector<size_t> candidates;
+    for (size_t i{ 0 }; i < groups.size(); ++i) {
+      if (counts[i] < group_chars[groups[i]].size()) {
+        candidates.push_back(i);
+      }
+    }
+    // If every group is exhausted, any group can repeat.
+    if (candidates.empty()) {
+      for (size_t i{ 0 }; i < groups.size(); ++i) {
+        candidates.push_back(i);
+      }
+    }
+    ++counts[candidates[random_index(candidates.size())]];
+  }
+
+  // (3) Collect the characters of each group.
+  std::string password;
+  for (size_t i{ 0 }; i < groups.size(); ++i) {
+    password += pick_from_group(group_chars[groups[i]], counts[i]);
+  }
+
+  // (4) Mix the groups inside the password.
+  std::shuffle(password.begin(), password.end(), gen);
   return password;
 }
 
