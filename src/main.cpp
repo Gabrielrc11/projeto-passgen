@@ -10,6 +10,26 @@
 //== Some default values.
 constexpr size_t default_pass_length{ 7 };
 
+/// The 9 groups of characters. Each name is just a number: LOWER = 0, UPPER = 1, ...
+enum Group { LOWER, UPPER, DIGITS, LOGOGRAMS, PUNCTUATION, QUOTES, SLASHES, MATH, BRACES };
+
+/// Characters of each group. The position in the array is the group number,
+/// so the order here MUST be the same order of the enum above.
+const std::string group_chars[]{
+  "abcdefghijklmnopqrstuvwxyz",  // LOWER
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZ",  // UPPER
+  "0123456789",                  // DIGITS
+  "#$%&@^`~",                    // LOGOGRAMS
+  ".,;:",                        // PUNCTUATION
+  "\"'",                         // QUOTES
+  "\\/|_-",                      // SLASHES
+  "<>*+!?=",                     // MATH
+  "}{][)(",                      // BRACES
+};
+
+/// The random generator of the whole program, seeded only once.
+std::mt19937 gen{ std::random_device{}() };
+
 /// This struct stores the options passed in via CLI.
 struct RunningOptions {
   size_t pass_length{ default_pass_length };
@@ -92,29 +112,12 @@ void validate_arguments(int argc, char* argv[], RunningOptions& run_options) {
       run_options.all = true;
     } else if (std::strcmp(argv[i], "-v") == 0 || std::strcmp(argv[i], "--verbose") == 0) {
       run_options.verbose = true;
+    } else {
+      usage("Error: Unknown option '" + std::string(argv[i]) + "'.");
+      exit(EXIT_FAILURE);
     }
   }
 }
-
-/// The 9 groups of characters. Each name is just a number: LOWER = 0, UPPER = 1, ...
-enum Group { LOWER, UPPER, DIGITS, LOGOGRAMS, PUNCTUATION, QUOTES, SLASHES, MATH, BRACES };
-
-/// Characters of each group. The position in the array is the group number,
-/// so the order here MUST be the same order of the enum above.
-const std::string group_chars[]{
-  "abcdefghijklmnopqrstuvwxyz",  // LOWER
-  "ABCDEFGHIJKLMNOPQRSTUVWXYZ",  // UPPER
-  "0123456789",                  // DIGITS
-  "#$%&@^`~",                    // LOGOGRAMS
-  ".,;:",                        // PUNCTUATION
-  "\"'",                         // QUOTES
-  "\\/|_-",                      // SLASHES
-  "<>*+!?=",                     // MATH
-  "}{][)(",                      // BRACES
-};
-
-/// The random generator of the whole program, seeded only once.
-std::mt19937 gen{ std::random_device{}() };
 
 /*!
  * @brief Rolls a "dice" with n faces, returning a value in [0, n - 1].
