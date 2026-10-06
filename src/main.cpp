@@ -6,6 +6,7 @@
 #include <string_view>
 #include <cstring>
 #include <vector>
+#include <cmath>
 
 //== Some default values.
 constexpr size_t default_pass_length{ 7 };
@@ -241,9 +242,32 @@ std::string generate_password(const RunningOptions& run_options) {
   return password;
 }
 
-std::string password_quality(std::string_view password) {
-  // TODO Add your code here
-  return "Weak";
+void password_quality(std::string_view password, const RunningOptions& run_options) {
+  int r = 0;
+
+  for (int group : active_groups(run_options)) {
+    r += group_chars[group].size();
+  }
+
+  int entropy = password.length() * std::log2(r);
+
+  std::cout << ">>> Variability (distinct characters in the password) is: " << r << "\n";
+  
+  if (entropy <= 25) {
+    std::cout << "    Password strength: Very Weak"  << "\n";
+  } else if (entropy > 25 && entropy <= 45) {
+    std::cout << "    Password strength: Weak"  << "\n";
+  } else if (entropy > 45 && entropy <= 80) {
+    std::cout << "    Password strength: Good"  << "\n";
+  } else if (entropy > 80 && entropy <= 100) {
+    std::cout << "    Password strength: Strong"  << "\n";
+  } else if (entropy > 100 && entropy <= 120) {
+    std::cout << "    Password strength: Very Strong"  << "\n";
+  } else {
+    std::cout << "    Password strength: Excellent"  << "\n";
+  }
+
+  std::cout << "    Entropy: " << entropy << " bits" << "\n";
 }
 
 int main(int argc, char* argv[]) {
@@ -257,7 +281,7 @@ int main(int argc, char* argv[]) {
   std::cout << ">>> The generated password is:\n" << password << "\n\n";
   // (3) Show password quality if requested.
   if (run_options.verbose) {
-    std::cout << ">>> Password strength: " << password_quality(password) << "\n\n";
+    password_quality(password, run_options);
   }
 
   return EXIT_SUCCESS;
