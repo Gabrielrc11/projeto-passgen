@@ -7,6 +7,7 @@
 #include <cstring>
 #include <vector>
 #include <cmath>
+#include <set>
 
 //== Some default values.
 constexpr size_t default_pass_length{ 7 };
@@ -250,8 +251,9 @@ void password_quality(std::string_view password, const RunningOptions& run_optio
   }
 
   int entropy = password.length() * std::log2(r);
+  std::set<char> variability(password.begin(), password.end());
 
-  std::cout << ">>> Variability (distinct characters in the password) is: " << r << "\n";
+  std::cout << ">>> Variability (distinct characters in the password) is: " << variability.size() << "\n";
   
   if (entropy <= 25) {
     std::cout << "    Password strength: Very Weak"  << "\n";
