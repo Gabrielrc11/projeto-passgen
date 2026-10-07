@@ -72,7 +72,16 @@ void usage(std::string_view msg = "") {
             << "  -v, --verbose       Prints extra information besides the password.\n";
 }
 
-/// Validates and parses the command line arguments
+/*! 
+ * @brief Validates and parses the command-line arguments.
+ *
+ * Each supported flag updates the corresponding field of @p run_options.
+ * Invalid flags or values print the help text and abort execution.
+ *
+ * @param argc Number of command-line arguments.
+ * @param argv Array of command-line arguments.
+ * @param run_options Output structure filled from the parsed arguments.
+ */
 void validate_arguments(int argc, char* argv[], RunningOptions& run_options) {
   for (int i = 1; i < argc; ++i) {
     if (std::strcmp(argv[i], "-h") == 0 || std::strcmp(argv[i], "--help") == 0) {
@@ -243,6 +252,15 @@ std::string generate_password(const RunningOptions& run_options) {
   return password;
 }
 
+/*! 
+ * @brief Prints a simple heuristic estimate of the password quality.
+ *
+ * The function computes the number of distinct characters and an entropy-based
+ * score for the selected character groups.
+ *
+ * @param password Generated password whose quality is evaluated.
+ * @param run_options Character groups used to compute the entropy estimate.
+ */
 void password_quality(std::string_view password, const RunningOptions& run_options) {
   int r = 0;
 
