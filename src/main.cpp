@@ -162,7 +162,7 @@ int main(int argc, char* argv[]) {
   // (3) Show password quality if requested.
   if (run_options.verbose) {
     std::size_t character_count = 0;
-    for (int i = 0; i < active_groups(run_options).size(); ++i) {
+    for (std::size_t i = 0; i < active_groups(run_options).size(); ++i) {
       character_count += group_chars[active_groups(run_options)[i]].size();
     }
     password_quality(password, character_count);
