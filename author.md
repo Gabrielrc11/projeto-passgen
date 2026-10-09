@@ -30,19 +30,22 @@ _Preencha os itens que você implementou, indicando qual a nota esperada para ca
 
 ## Compiling and Runnig
 
-Entre no diretorio
-```
-cd ./src
+Na raiz do projeto:
+
+```bash
+cmake -S . -B build
 ```
 
-Compile o arquivo main.cpp
-```
-g++ main.cpp -o passgen
+Compile o executável `passgen`:
+
+```bash
+cmake --build build
 ```
 
-Execute o arquivo
-```
-./passgen
+Execute o programa a partir da raiz do projeto:
+
+```bash
+./build/passgen
 ```
 
 ## Utilização de Inteligência Artificial

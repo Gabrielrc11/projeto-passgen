@@ -1,6 +1,8 @@
 #ifndef OPTIONS_HPP
 #define OPTIONS_HPP
 
+#include <cstddef>
+
 /// This struct stores the options passed in via CLI.
 struct RunningOptions {
   std::size_t pass_length{7};

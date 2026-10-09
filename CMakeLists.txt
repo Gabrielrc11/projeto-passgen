@@ -12,5 +12,4 @@ add_executable(${APP_NAME} src/main.cpp src/options.cpp src/quality.cpp)
 
 # Building options
 target_compile_features( ${APP_NAME} PUBLIC cxx_std_17 )
-target_compile_options( ${APP_NAME} PRIVATE -Wall -pedantic -fstandalone-debug -O3)
-# target_compile_options( ${APP_NAME} PRIVATE -Wall -pedantic -fstandalone-debug -g)
+target_compile_options( ${APP_NAME} PRIVATE -Wall -pedantic -O3)
