@@ -8,7 +8,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS 1)
 set(APP_NAME "passgen")
 
 # Main App
-add_executable(${APP_NAME} src/main.cpp)
+add_executable(${APP_NAME} src/main.cpp src/options.cpp src/quality.cpp)
 
 # Building options
 target_compile_features( ${APP_NAME} PUBLIC cxx_std_17 )

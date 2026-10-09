@@ -1,16 +1,12 @@
+#include "options.hpp"
+#include "quality.hpp"
+
 #include <algorithm>  // std::shuffle
 #include <cstdlib>
 #include <iostream>
 #include <random>     // std::mt19937, std::random_device, std::uniform_int_distribution
 #include <string>
-#include <string_view>
-#include <cstring>
 #include <vector>
-#include <cmath>
-#include <set>
-
-//== Some default values.
-constexpr size_t default_pass_length{ 7 };
 
 /// The 9 groups of characters. Each name is just a number: LOWER = 0, UPPER = 1, ...
 enum Group { LOWER, UPPER, DIGITS, LOGOGRAMS, PUNCTUATION, QUOTES, SLASHES, MATH, BRACES };
@@ -31,104 +27,6 @@ const std::string group_chars[]{
 
 /// The random generator of the whole program, seeded only once.
 std::mt19937 gen{ std::random_device{}() };
-
-/// This struct stores the options passed in via CLI.
-struct RunningOptions {
-  size_t pass_length{ default_pass_length };
-  bool force{ false };
-  bool lower { false };
-  bool upper { false };
-  bool digits { false };
-  bool logograms { false };
-  bool punctuation { false };
-  bool quotes { false };
-  bool slashes { false };
-  bool math { false };
-  bool braces { false };
-  bool all { false };
-  bool verbose { false };
-};
-
-/// Show help screen and error message
-void usage(std::string_view msg = "") {
-  if (!msg.empty()) {
-    std::cerr << msg << "\n\n";
-  }
-
-  std::cout << "Options:\n"
-            << "  -h, --help          Show this help screen.\n"
-            << "  --len <length>      Specify the length of the password (default: 7).\n"
-            << "  -f, --force         Force program to preserve the requested password length, even if the number of groups requested is greater than the password length.\n"
-            << "  -l, --lower         Add random characters from [a-z] to the password.\n"
-            << "  -u, --upper         Add random characters from [A-Z] to the password.\n"
-            << "  -d, --digits        Add random characters from [0-9] to the password.\n"
-            << "  -o, --logograms     Add random characters from [#$%&@^`~] to the password.\n"
-            << "  -p, --punctuation   Add random characters from [.,;:] to the password.\n"
-            << "  -q, --quotes        Add random characters from [\"'] to the password.\n"
-            << "  -s, --slashes       Add random characters from [\\/|_-] to the password.\n"
-            << "  -m, --math          Add random characters from [*+!?=] to the password.\n"
-            << "  -b, --braces        Add random characters from [{}[]()] to the password.\n"
-            << "  -a, --all-groups    Add random characters from all the above groups to the password.\n"
-            << "  -v, --verbose       Prints extra information besides the password.\n";
-}
-
-/*! 
- * @brief Validates and parses the command-line arguments.
- *
- * Each supported flag updates the corresponding field of @p run_options.
- * Invalid flags or values print the help text and abort execution.
- *
- * @param argc Number of command-line arguments.
- * @param argv Array of command-line arguments.
- * @param run_options Output structure filled from the parsed arguments.
- */
-void validate_arguments(int argc, char* argv[], RunningOptions& run_options) {
-  for (int i = 1; i < argc; ++i) {
-    if (std::strcmp(argv[i], "-h") == 0 || std::strcmp(argv[i], "--help") == 0) {
-      usage();
-      exit(EXIT_SUCCESS);
-    } else if (std::strcmp(argv[i], "--len") == 0) {
-      try { // Try convert the next argument to an integer, else throw an exception.
-        run_options.pass_length = std::stoi(argv[++i]);
-        
-        if (run_options.pass_length < 1) {
-          usage("Error: Password length must be longer than 0.");
-          exit(EXIT_FAILURE);
-        }
-      } catch (const std::exception&) {
-        usage("Error: Invalid value for password length.");
-        exit(EXIT_FAILURE);
-      }
-    } else if (std::strcmp(argv[i], "-f") == 0 || std::strcmp(argv[i], "--force") == 0) {
-      run_options.force = true;
-    } else if (std::strcmp(argv[i], "-l") == 0 || std::strcmp(argv[i], "--lower") == 0) {
-      run_options.lower = true;
-    } else if (std::strcmp(argv[i], "-u") == 0 || std::strcmp(argv[i], "--upper") == 0) {
-      run_options.upper = true;
-    } else if (std::strcmp(argv[i], "-d") == 0 || std::strcmp(argv[i], "--digits") == 0) {
-      run_options.digits = true;
-    } else if (std::strcmp(argv[i], "-o") == 0 || std::strcmp(argv[i], "--logograms") == 0) {
-      run_options.logograms = true;
-    } else if (std::strcmp(argv[i], "-p") == 0 || std::strcmp(argv[i], "--punctuation") == 0) {
-      run_options.punctuation = true;
-    } else if (std::strcmp(argv[i], "-q") == 0 || std::strcmp(argv[i], "--quotes") == 0) {
-      run_options.quotes = true;
-    } else if (std::strcmp(argv[i], "-s") == 0 || std::strcmp(argv[i], "--slashes") == 0) {
-      run_options.slashes = true;
-    } else if (std::strcmp(argv[i], "-m") == 0 || std::strcmp(argv[i], "--math") == 0) {
-      run_options.math = true;
-    } else if (std::strcmp(argv[i], "-b") == 0 || std::strcmp(argv[i], "--braces") == 0) {
-      run_options.braces = true;
-    } else if (std::strcmp(argv[i], "-a") == 0 || std::strcmp(argv[i], "--all-groups") == 0) {
-      run_options.all = true;
-    } else if (std::strcmp(argv[i], "-v") == 0 || std::strcmp(argv[i], "--verbose") == 0) {
-      run_options.verbose = true;
-    } else {
-      usage("Error: Unknown option '" + std::string(argv[i]) + "'.");
-      exit(EXIT_FAILURE);
-    }
-  }
-}
 
 /*!
  * @brief Rolls a "dice" with n faces, returning a value in [0, n - 1].
@@ -252,44 +150,6 @@ std::string generate_password(const RunningOptions& run_options) {
   return password;
 }
 
-/*! 
- * @brief Prints a simple heuristic estimate of the password quality.
- *
- * The function computes the number of distinct characters and an entropy-based
- * score for the selected character groups.
- *
- * @param password Generated password whose quality is evaluated.
- * @param run_options Character groups used to compute the entropy estimate.
- */
-void password_quality(std::string_view password, const RunningOptions& run_options) {
-  int r = 0;
-
-  for (int group : active_groups(run_options)) {
-    r += group_chars[group].size();
-  }
-
-  int entropy = password.length() * std::log2(r);
-  std::set<char> variability(password.begin(), password.end());
-
-  std::cout << ">>> Variability (distinct characters in the password) is: " << variability.size() << "\n";
-  
-  if (entropy <= 25) {
-    std::cout << "    Password strength: Very Weak"  << "\n";
-  } else if (entropy > 25 && entropy <= 45) {
-    std::cout << "    Password strength: Weak"  << "\n";
-  } else if (entropy > 45 && entropy <= 80) {
-    std::cout << "    Password strength: Good"  << "\n";
-  } else if (entropy > 80 && entropy <= 100) {
-    std::cout << "    Password strength: Strong"  << "\n";
-  } else if (entropy > 100 && entropy <= 120) {
-    std::cout << "    Password strength: Very Strong"  << "\n";
-  } else {
-    std::cout << "    Password strength: Excellent"  << "\n";
-  }
-
-  std::cout << "    Entropy: " << entropy << " bits" << "\n";
-}
-
 int main(int argc, char* argv[]) {
   RunningOptions run_options;  // Stores incoming arguments.
 
@@ -301,7 +161,11 @@ int main(int argc, char* argv[]) {
   std::cout << ">>> The generated password is:\n" << password << "\n\n";
   // (3) Show password quality if requested.
   if (run_options.verbose) {
-    password_quality(password, run_options);
+    std::size_t character_count = 0;
+    for (int i = 0; i < active_groups(run_options).size(); ++i) {
+      character_count += group_chars[active_groups(run_options)[i]].size();
+    }
+    password_quality(password, character_count);
   }
 
   return EXIT_SUCCESS;
