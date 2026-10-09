@@ -28,6 +28,10 @@ _Preencha os itens que você implementou, indicando qual a nota esperada para ca
 | Implementa os 9 grupos de caracteres solicitados |      18      |       18       |
 | Utiliza corretamente a aleatoriedade             |      10      |       10       |
 
+## Divisão de responsabilidades
+
+Gabriel: Fiquei responsável por implementar a lógica de validação dos argumentos e força da senha.
+
 ## Compiling and Runnig
 
 Na raiz do projeto:
