@@ -6,7 +6,11 @@
 #include <string>
 #include <string_view>
 
-/// Show help screen and error message
+/**
+ * @brief Displays the help screen and an optional message.
+ *
+ * @param msg Error message displayed before the options; may be empty.
+ */
 void usage(std::string_view msg = "") {
   if (!msg.empty()) {
     std::cerr << msg << "\n\n";
@@ -29,15 +33,16 @@ void usage(std::string_view msg = "") {
             << "  -v, --verbose       Prints extra information besides the password.\n";
 }
 
-/*! 
+/**
  * @brief Validates and parses the command-line arguments.
  *
- * Each supported flag updates the corresponding field of @p run_options.
- * Invalid flags or values print the help text and abort execution.
+ * Each recognized option updates the corresponding field in @p run_options.
+ * Invalid options or values display the help text and terminate the program
+ * with an error status.
  *
  * @param argc Number of command-line arguments.
  * @param argv Array of command-line arguments.
- * @param run_options Output structure filled from the parsed arguments.
+ * @param run_options Structure updated with the parsed options.
  */
 void validate_arguments(int argc, char* argv[], RunningOptions& run_options) {
   for (int i = 1; i < argc; ++i) {

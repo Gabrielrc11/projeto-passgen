@@ -3,23 +3,38 @@
 
 #include <cstddef>
 
-/// This struct stores the options passed in via CLI.
+/**
+ * @brief Stores the options received from the command line.
+ *
+ * The default password length is 7. Character groups and special modes are
+ * disabled by default.
+ */
 struct RunningOptions {
-  std::size_t pass_length{7};
-  bool force{false};
-  bool lower{false};
-  bool upper{false};
-  bool digits{false};
-  bool logograms{false};
-  bool punctuation{false};
-  bool quotes{false};
-  bool slashes{false};
-  bool math{false};
-  bool braces{false};
-  bool all{false};
-  bool verbose{false};
+  std::size_t pass_length{7}; ///< Requested password length.
+  bool force{false};          ///< Keeps the requested length even if it is shorter than the number of groups.
+  bool lower{false};          ///< Includes lowercase letters (`a-z`).
+  bool upper{false};          ///< Includes uppercase letters (`A-Z`).
+  bool digits{false};         ///< Includes digits (`0-9`).
+  bool logograms{false};      ///< Includes logograms (`#$%&@^`~`).
+  bool punctuation{false};    ///< Includes punctuation marks (`.,;:`).
+  bool quotes{false};         ///< Includes single and double quotes.
+  bool slashes{false};        ///< Includes slashes and related symbols (`\\/|_-`).
+  bool math{false};           ///< Includes mathematical operators and symbols (`<>*+!?=`).
+  bool braces{false};         ///< Includes delimiters (`}{][)(`).
+  bool all{false};            ///< Enables all character groups.
+  bool verbose{false};        ///< Requests password quality information.
 };
 
+/**
+ * @brief Validates and parses the execution options.
+ *
+ * Fills @p run_options with values found in @p argv. Invalid options cause the
+ * function to display the help text and terminate the process.
+ *
+ * @param argc Number of command-line arguments.
+ * @param argv Array of command-line arguments.
+ * @param run_options Structure that receives the parsed options.
+ */
 void validate_arguments(int argc, char* argv[], RunningOptions& run_options);
 
 #endif
