@@ -1,3 +1,15 @@
+/**
+ * @file main.cpp
+ * @brief Entry point and password generator of passgen.
+ *
+ * This file holds the character groups, the random number helpers and the
+ * functions that build the password. The command-line parsing lives in
+ * options.cpp and the password quality evaluation in quality.cpp.
+ *
+ * @author Gabriel Henrique Rocha de Carvalho
+ * @author Jônatas Silva Soares
+ */
+
 #include "options.hpp"
 #include "quality.hpp"
 
@@ -8,11 +20,22 @@
 #include <string>
 #include <vector>
 
-/// The 9 groups of characters. Each name is just a number: LOWER = 0, UPPER = 1, ...
+/**
+ * @brief The 9 groups of characters a password can be built from.
+ *
+ * Each name is just a number (LOWER = 0, UPPER = 1, ..., BRACES = 8), so a
+ * group can be used directly as an index of the #group_chars array.
+ */
 enum Group { LOWER, UPPER, DIGITS, LOGOGRAMS, PUNCTUATION, QUOTES, SLASHES, MATH, BRACES };
 
-/// Characters of each group. The position in the array is the group number,
-/// so the order here MUST be the same order of the enum above.
+/**
+ * @brief Characters that belong to each group.
+ *
+ * The position in the array is the group number, e.g. group_chars[DIGITS] is
+ * "0123456789".
+ *
+ * @warning The order of the strings MUST be the same order of the #Group enum.
+ */
 const std::string group_chars[]{
   "abcdefghijklmnopqrstuvwxyz",  // LOWER
   "ABCDEFGHIJKLMNOPQRSTUVWXYZ",  // UPPER
@@ -25,28 +48,41 @@ const std::string group_chars[]{
   "}{][)(",                      // BRACES
 };
 
-/// The random generator of the whole program, seeded only once.
+/**
+ * @brief Random number generator shared by the whole program.
+ *
+ * It is a Mersenne Twister engine seeded a single time, at program start, with
+ * a value from std::random_device. Every random choice of the generator uses
+ * this same engine.
+ */
 std::mt19937 gen{ std::random_device{}() };
 
-/*!
+/**
  * @brief Rolls a "dice" with n faces, returning a value in [0, n - 1].
  *
- * @param n How many possible values (must be > 0).
+ * Every value has the same probability of being drawn. The result starts at 0
+ * so it can be used as an index of a container with n elements.
+ *
+ * @param n How many possible values.
  * @return A random index in [0, n - 1].
+ *
+ * @pre n must be greater than 0.
  */
 size_t random_index(size_t n) {
   std::uniform_int_distribution<size_t> distrib(0, n - 1);
   return distrib(gen);
 }
 
-/*!
+/**
  * @brief Builds the list of groups the user asked for.
  *
  * Rules applied here:
  *  - --all-groups turns on all 9 groups;
  *  - if no group was requested, only the lower case group is used.
+ *
  * Each group appears at most once, even if the user typed it several times,
- * because the options are booleans.
+ * because the options are booleans. The groups are returned in the order of
+ * the #Group enum.
  *
  * @param run_options The options read from the command line.
  * @return The list of active groups (never empty).
@@ -69,7 +105,7 @@ std::vector<Group> active_groups(const RunningOptions& run_options) {
   return groups;
 }
 
-/*!
+/**
  * @brief Picks n random characters from a group, avoiding repetitions.
  *
  * The group is shuffled and the first characters are taken, so they are all
@@ -77,9 +113,14 @@ std::vector<Group> active_groups(const RunningOptions& run_options) {
  * group is started, so a character is only repeated after all the others of
  * the group have been used.
  *
+ * Example: picking 3 characters from "}{][)(" may give ")[{", and picking 9
+ * gives the 6 characters in random order followed by 3 more distinct ones.
+ *
  * @param chars The characters of the group.
  * @param n How many characters to pick.
  * @return A string with the n chosen characters.
+ *
+ * @pre chars must not be empty.
  */
 std::string pick_from_group(const std::string& chars, size_t n) {
   std::string result;
@@ -92,7 +133,7 @@ std::string pick_from_group(const std::string& chars, size_t n) {
   return result;
 }
 
-/*!
+/**
  * @brief Generates a password according to the options.
  *
  * Steps:
@@ -105,7 +146,14 @@ std::string pick_from_group(const std::string& chars, size_t n) {
  *  4. Shuffle the whole password, so the groups are mixed.
  *
  * @param run_options The options read from the command line.
- * @return The generated password.
+ * @return The generated password. Its length is run_options.pass_length,
+ *         except when that is smaller than the number of groups and --force
+ *         was not given: then it is the number of groups.
+ *
+ * @pre run_options.pass_length must be greater than 0.
+ *
+ * @see active_groups()
+ * @see pick_from_group()
  */
 std::string generate_password(const RunningOptions& run_options) {
   // (1) Groups and final length.
@@ -150,22 +198,36 @@ std::string generate_password(const RunningOptions& run_options) {
   return password;
 }
 
+/**
+ * @brief Entry point: reads the options, generates the password and shows it.
+ *
+ * Without --verbose only the password is printed. With --verbose the welcome
+ * message and the password quality are printed too.
+ *
+ * @param argc Number of command-line arguments.
+ * @param argv Array of command-line arguments.
+ * @return EXIT_SUCCESS. On invalid arguments the program ends earlier, inside
+ *         validate_arguments(), with EXIT_FAILURE.
+ */
 int main(int argc, char* argv[]) {
   RunningOptions run_options;  // Stores incoming arguments.
 
   // (1) Validate command line arguments.
-  std::cout << "Welcome to passgen v 1.0, © DIMAp 2025\n\n";
   validate_arguments(argc, argv, run_options);
   // (2) Generate password.
   auto password = generate_password(run_options);
-  std::cout << ">>> The generated password is:\n" << password << "\n\n";
-  // (3) Show password quality if requested.
+  // (3) Show the password. Extra information only if requested.
   if (run_options.verbose) {
+    std::cout << "-- Welcome to passgen v 1.0, © UFRN --\n\n";
+    std::cout << ">>> The generated password is:\n" << password << "\n\n";
+
     std::size_t character_count = 0;
     for (std::size_t i = 0; i < active_groups(run_options).size(); ++i) {
       character_count += group_chars[active_groups(run_options)[i]].size();
     }
     password_quality(password, character_count);
+  } else {
+    std::cout << password << "\n";
   }
 
   return EXIT_SUCCESS;

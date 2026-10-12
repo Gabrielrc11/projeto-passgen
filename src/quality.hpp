@@ -1,3 +1,12 @@
+/**
+ * @file quality.hpp
+ * @brief Password quality evaluation declaration.
+ *
+ * Declares the function that shows how strong a generated password is.
+ *
+ * @author Gabriel Henrique Rocha de Carvalho
+ */
+
 #ifndef QUALITY_HPP
 #define QUALITY_HPP
 

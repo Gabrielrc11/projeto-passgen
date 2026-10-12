@@ -1,3 +1,13 @@
+/**
+ * @file options.hpp
+ * @brief Running options of passgen and the command-line parser declaration.
+ *
+ * Declares the RunningOptions struct, which stores what the user asked for,
+ * and the function that fills it from the command-line arguments.
+ *
+ * @author Gabriel Henrique Rocha de Carvalho
+ */
+
 #ifndef OPTIONS_HPP
 #define OPTIONS_HPP
 

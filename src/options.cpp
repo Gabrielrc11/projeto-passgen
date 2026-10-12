@@ -1,3 +1,13 @@
+/**
+ * @file options.cpp
+ * @brief Command-line parsing and help screen of passgen.
+ *
+ * Implements the help screen and the function that reads argc/argv, validates
+ * each argument and fills the RunningOptions struct.
+ *
+ * @author Gabriel Henrique Rocha de Carvalho
+ */
+
 #include "options.hpp"
 
 #include <cstdlib>
@@ -16,21 +26,26 @@ void usage(std::string_view msg = "") {
     std::cerr << msg << "\n\n";
   } 
 
-  std::cout << "Options:\n"
-            << "  -h, --help          Show this help screen.\n"
-            << "  --len <length>      Specify the length of the password (default: 7).\n"
-            << "  -f, --force         Force program to preserve the requested password length, even if the number of groups requested is greater than the password length.\n"
-            << "  -l, --lower         Add random characters from [a-z] to the password.\n"
-            << "  -u, --upper         Add random characters from [A-Z] to the password.\n"
-            << "  -d, --digits        Add random characters from [0-9] to the password.\n"
-            << "  -o, --logograms     Add random characters from [#$%&@^`~] to the password.\n"
-            << "  -p, --punctuation   Add random characters from [.,;:] to the password.\n"
-            << "  -q, --quotes        Add random characters from [\"'] to the password.\n"
-            << "  -s, --slashes       Add random characters from [\\/|_-] to the password.\n"
-            << "  -m, --math          Add random characters from [*+!?=] to the password.\n"
-            << "  -b, --braces        Add random characters from [{}[]()] to the password.\n"
-            << "  -a, --all-groups    Add random characters from all the above groups to the password.\n"
-            << "  -v, --verbose       Prints extra information besides the password.\n";
+  std::cout << "-- Welcome to passgen v 1.0, © UFRN --\n\n"
+            << "This program generates passwords of specific length\n"
+            << "based on the selection of groups of characters.\n\n"
+            << "Usage: passgen [<options>]\n"
+            << "  --len n            Size of the password (default is 7).\n"
+            << "  -f, --force        Force program to preserve the requested password length,\n"
+            << "                     even if the number of groups requested is greater than\n"
+            << "                     the password length.\n"
+            << "  -l, --lower        Add random characters from [a-z].\n"
+            << "  -u, --upper        Add random characters from [A-Z].\n"
+            << "  -d, --digits       Add random characters from [0-9].\n"
+            << "  -o, --logograms    Add random characters from [#$%&@^`~].\n"
+            << "  -p, --punctuation  Add random characters from [.,;:].\n"
+            << "  -q, --quotes       Add random characters from [\"'].\n"
+            << "  -s, --slashes      Add random characters from [\\/|_-].\n"
+            << "  -m, --math         Add random characters from [*+!?=].\n"
+            << "  -b, --braces       Add random characters from [{}[]()].\n"
+            << "  -a, --all-groups   Add random characters from all the above groups.\n"
+            << "  -v, --verbose      Prints extra information besides the password.\n"
+            << "  -h, --help         Show this help screen.\n";
 }
 
 /**
@@ -50,13 +65,20 @@ void validate_arguments(int argc, char* argv[], RunningOptions& run_options) {
       usage();
       std::exit(EXIT_SUCCESS);
     } else if (std::strcmp(argv[i], "--len") == 0) {
-      try { // Try convert the next argument to an integer, else throw an exception.
-        run_options.pass_length = std::stoi(argv[++i]);
+      if (i + 1 >= argc) { // There is no value after --len.
+        usage("Error: Missing value for password length.");
+        std::exit(EXIT_FAILURE);
+      }
 
-        if (run_options.pass_length < 1) {
+      try { // Try convert the next argument to an integer, else throw an exception.
+        int length = std::stoi(argv[++i]);
+
+        if (length < 1) {
           usage("Error: Password length must be longer than 0.");
           std::exit(EXIT_FAILURE);
         }
+
+        run_options.pass_length = length;
       } catch (const std::exception&) {
         usage("Error: Invalid value for password length.");
         std::exit(EXIT_FAILURE);
@@ -86,7 +108,7 @@ void validate_arguments(int argc, char* argv[], RunningOptions& run_options) {
     } else if (std::strcmp(argv[i], "-v") == 0 || std::strcmp(argv[i], "--verbose") == 0) {
       run_options.verbose = true;
     } else {
-      usage("Error: Unknown option '" + std::string(argv[i]));
+      usage("Error: Unknown option '" + std::string(argv[i]) + "'.");
       std::exit(EXIT_FAILURE);
     }
   }
