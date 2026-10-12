@@ -4,6 +4,8 @@
 
 - Nome: Gabriel Henrique Rocha de Carvalho / 
 - Email: gabrielhenriquerc11@gmail.com / 
+- Nome: Jônatas Silva Soares
+- Email: jonatassoaresti@gmail.com
 - Turma: T01
 
 ## Introdução
@@ -13,6 +15,7 @@ O projeto consiste em um gerador de senha CLI, onde a partir dos argumentos pass
 ## Dificuldades encontradas
 
 Gabriel: Apesar das partes que eu implementei estarem funcionais, não consegui simplificar.
+Jônatas: Dificuldade em trabalhar com classes no pass generator
 
 ## Pontuação do projeto
 
@@ -31,6 +34,7 @@ _Preencha os itens que você implementou, indicando qual a nota esperada para ca
 ## Divisão de responsabilidades
 
 Gabriel: Fiquei responsável por implementar a lógica de validação dos argumentos e força da senha.
+Jônatas: Fiquei responsável por implementar o pass generator. 
 
 ## Compiling and Runnig
 
@@ -55,5 +59,6 @@ Execute o programa a partir da raiz do projeto:
 ## Utilização de Inteligência Artificial
 
 Gabriel: Utilizei para tutoria e explicação de conceitos.
+Jônatas: Utilizei para me explicar o funcionamento conceitual de classes. 
 
 &copy; DIMAp/UFRN 2026.
