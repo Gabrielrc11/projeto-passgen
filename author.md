@@ -59,6 +59,6 @@ Execute o programa a partir da raiz do projeto:
 ## Utilização de Inteligência Artificial
 
 Gabriel: Utilizei para tutoria e explicação de conceitos.
-Jônatas: Utilizei para me explicar o funcionamento conceitual de classes. 
+Jônatas: Utilizei para me explicar o funcionamento conceitual de classes. Ajuda com o Doxygen
 
 &copy; DIMAp/UFRN 2026.
